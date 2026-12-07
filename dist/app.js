@@ -93,7 +93,7 @@ async function loadCatalog() {
   pets = catalog.pets;
   const valueDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" })
     .format(new Date(catalog.sources.values.updatedAt));
-  byId("snapshot").textContent = "Elvebredd values · " + valueDate;
+  byId("snapshot").textContent = "Elvebredd snapshot · " + valueDate + " · newer pets supplemented";
 
   for (const name of [...new Set(pets.map(pet => pet.rarity).filter(Boolean))].sort()) {
     rarity.add(new Option(name.replace(/\b\w/g, char => char.toUpperCase()), name));
