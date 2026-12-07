@@ -15,6 +15,8 @@ let form = "regular";
 let page = 0;
 let sort = "value";
 let ascending = false;
+let catalogRevision;
+let historyRequest;
 
 function create(tag, className, content) {
   const element = document.createElement(tag);
@@ -36,7 +38,11 @@ function rowFor(pet) {
   const row = create("tr", "");
   const name = create("td", "");
   const identity = create("div", "pet");
-  identity.append(image(pet), create("span", "", pet.name));
+  const history = create("button", "history-link", pet.name);
+  history.type = "button";
+  history.title = "View value history";
+  history.addEventListener("click", () => showHistory(pet));
+  identity.append(image(pet), history);
   name.append(identity);
   const { value, demand: rating } = pet.variants[form][potion.value];
   const ratingCell = create("td", "");
@@ -51,6 +57,42 @@ function rowFor(pet) {
   ratingCell.append(badge);
   row.append(name, create("td", "rarity", pet.rarity), create("td", "value", value === null ? "—" : format.format(value)), ratingCell);
   return row;
+}
+
+async function showHistory(pet) {
+  historyRequest?.abort();
+  const request = new AbortController();
+  historyRequest = request;
+  const dialog = byId("history-dialog");
+  const content = byId("history-content");
+  byId("history-title").textContent = pet.name;
+  byId("history-variant").textContent = form + " · " + potion.selectedOptions[0].textContent;
+  content.textContent = "Loading history…";
+  dialog.showModal();
+  const params = new URLSearchParams({ pet: pet.name, form, potion: potion.value });
+  try {
+    const response = await fetch("./api/history?" + params, { signal: request.signal });
+    if (!response.ok) throw new Error("History unavailable");
+    const events = await response.json();
+    if (request.signal.aborted) return;
+    if (!events.length) {
+      content.textContent = "No recorded changes for this variant yet.";
+      return;
+    }
+    const table = create("table", "");
+    const header = table.createTHead().insertRow();
+    for (const label of ["Recorded", "Value", "Demand"]) header.append(create("th", "", label));
+    const body = table.createTBody();
+    for (const event of events.slice().reverse()) {
+      const row = body.insertRow();
+      row.append(create("td", "", new Date(event.at).toLocaleString()),
+        create("td", "", event.value == null ? "—" : format.format(event.value)),
+        create("td", "", event.demand ? "★".repeat(event.demand) : "Unrated"));
+    }
+    content.replaceChildren(table);
+  } catch {
+    if (!request.signal.aborted) content.textContent = "History is available on the hosted Pet Market.";
+  }
 }
 
 function compare(first, second) {
@@ -90,15 +132,23 @@ async function loadCatalog() {
   const response = await fetch("./api/pets.json");
   if (!response.ok) throw new Error("Could not load catalog");
   const catalog = await response.json();
+  const revision = catalog.checkedAt ?? catalog.sources.values.updatedAt;
+  if (revision === catalogRevision) return;
+  const firstLoad = catalogRevision === undefined;
+  catalogRevision = revision;
   pets = catalog.pets;
   const valueDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" })
     .format(new Date(catalog.sources.values.updatedAt));
-  byId("snapshot").textContent = "Elvebredd snapshot · " + valueDate + " · newer pets supplemented";
+  byId("snapshot").textContent = catalog.checkedAt
+    ? pets.length + " pets · checked " + new Date(catalog.checkedAt).toLocaleString()
+    : pets.length + " pets · saved snapshot " + valueDate;
+  window.tradeCalculator.setPets(pets);
 
-  for (const name of [...new Set(pets.map(pet => pet.rarity).filter(Boolean))].sort()) {
-    rarity.add(new Option(name.replace(/\b\w/g, char => char.toUpperCase()), name));
-  }
-  for (const name of ["Bat Dragon", "Frost Dragon", "Giraffe"]) {
+  const chosenRarity = rarity.value;
+  const names = [...new Set(pets.map(pet => pet.rarity).filter(Boolean))].sort();
+  rarity.replaceChildren(new Option("All rarities", ""), ...names.map(name => new Option(name.replace(/\b\w/g, char => char.toUpperCase()), name)));
+  rarity.value = names.includes(chosenRarity) ? chosenRarity : "";
+  for (const name of firstLoad ? ["Bat Dragon", "Frost Dragon", "Giraffe"] : []) {
     const pet = pets.find(candidate => candidate.name === name);
     if (!pet) continue;
     const card = create("button", "feature");
@@ -113,7 +163,7 @@ async function loadCatalog() {
     });
     byId("featured").append(card);
   }
-  render();
+  resetPage();
 }
 for (const button of formButtons) {
   button.addEventListener("click", () => {
@@ -145,3 +195,7 @@ byId("next").addEventListener("click", () => { page += 1; render(); });
 loadCatalog().catch(() => {
   byId("snapshot").textContent = "Pet catalog unavailable. Reload to try again.";
 });
+byId("history-dialog").addEventListener("close", () => historyRequest?.abort());
+if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+  setInterval(() => loadCatalog().catch(() => {}), 60_000);
+}
