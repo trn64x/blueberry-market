@@ -27,9 +27,9 @@ window.tradeCalculator = (() => {
     return entry?.variants ? entry.variants[form][potion] : entry;
   }
 
-  function compareValue(a, b) {
+  function compareDescendingValue(a, b) {
     if (a == null || b == null) return Number(a == null) - Number(b == null);
-    return a - b;
+    return b - a;
   }
 
   function demandLabel(demand) {
@@ -66,7 +66,7 @@ window.tradeCalculator = (() => {
     potionSelect.hidden = !isPet;
     input.placeholder = isPet ? "Search pets…" : "Search " + categories[category].toLowerCase() + "…";
     const matches = [...entries.values()].filter(entry => (entry.category ?? "pets") === category && entry.name.toLowerCase().includes(query))
-      .sort((a, b) => compareValue(getVariant(a, form, potion).value, getVariant(b, form, potion).value) || a.name.localeCompare(b.name));
+      .sort((a, b) => compareDescendingValue(getVariant(a, form, potion).value, getVariant(b, form, potion).value) || a.name.localeCompare(b.name));
     const shown = matches.slice(0, 40);
     const noun = isPet ? "pet" : "item";
     get("trade-picker-status").textContent = matches.length > shown.length ? "Showing " + shown.length + " of " + matches.length + " " + noun + "s"
@@ -103,7 +103,7 @@ window.tradeCalculator = (() => {
     const slotsByValue = sides[side].map((item, index) => {
       const entry = entries.get(item.id);
       return { item, index, entry, variant: getVariant(entry, item.form, item.potion) };
-    }).sort((a, b) => compareValue(a.variant?.value, b.variant?.value) || a.item.name.localeCompare(b.item.name));
+    }).sort((a, b) => compareDescendingValue(a.variant?.value, b.variant?.value) || a.item.name.localeCompare(b.item.name));
     const items = slotsByValue.map(({ item, index, entry, variant }) => {
       const value = variant?.value;
       if (value == null) missing = true;

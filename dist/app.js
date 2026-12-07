@@ -16,7 +16,7 @@ let items = [];
 let form = "regular";
 let page = 0;
 let sort = "value";
-let ascending = true;
+let ascending = false;
 let catalogRevision;
 let historyRequest;
 const categories = window.tradeCalculator.categories;
@@ -199,7 +199,7 @@ for (const button of formButtons) {
 }
 for (const header of sortHeaders) {
   header.querySelector("button").addEventListener("click", () => {
-    ascending = sort === header.dataset.sort ? !ascending : header.dataset.sort !== "rating";
+    ascending = sort === header.dataset.sort ? !ascending : header.dataset.sort === "name";
     sort = header.dataset.sort;
     resetPage();
   });
