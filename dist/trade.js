@@ -67,11 +67,10 @@ window.tradeCalculator = (() => {
     input.placeholder = isPet ? "Search pets…" : "Search " + categories[category].toLowerCase() + "…";
     const matches = [...entries.values()].filter(entry => (entry.category ?? "pets") === category && entry.name.toLowerCase().includes(query))
       .sort((a, b) => compareDescendingValue(getVariant(a, form, potion).value, getVariant(b, form, potion).value) || a.name.localeCompare(b.name));
-    const shown = matches.slice(0, 40);
     const noun = isPet ? "pet" : "item";
-    get("trade-picker-status").textContent = matches.length > shown.length ? "Showing " + shown.length + " of " + matches.length + " " + noun + "s"
-      : matches.length ? matches.length + " " + noun + (matches.length === 1 ? "" : "s") : "No matches";
-    get("trade-options").replaceChildren(...shown.map(entry => {
+    get("trade-picker-status").textContent = matches.length
+      ? matches.length + " " + noun + (matches.length === 1 ? "" : "s") : "No matches";
+    get("trade-options").replaceChildren(...matches.map(entry => {
       const option = document.createElement("button");
       option.type = "button";
       option.className = "trade-option";
