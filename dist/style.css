@@ -28,15 +28,9 @@ body::after{z-index:0;top:0;left:0;width:clamp(118px,15vw,205px);aspect-ratio:1;
 .wrap{width:min(1120px,calc(100% - 48px));margin:auto}
 header{position:relative;border-bottom:1px solid var(--mocha);background:var(--sand)}
 .sakura-cascade{
-  --blossom:url("sakura.png");
-  position:absolute;z-index:0;top:0;right:0;width:clamp(104px,13vw,186px);height:244px;pointer-events:none;
-  background:
-    var(--blossom) right -8px top -14px / 86px no-repeat,
-    var(--blossom) right 48px top 32px / 65px no-repeat,
-    var(--blossom) right 5px top 82px / 68px no-repeat,
-    var(--blossom) right 40px top 132px / 48px no-repeat,
-    var(--blossom) right 12px top 172px / 36px no-repeat,
-    var(--blossom) right 35px top 210px / 24px no-repeat;
+  position:absolute;z-index:0;top:0;right:0;width:clamp(155px,20vw,270px);aspect-ratio:1;pointer-events:none;
+  background:url("sakura-branch.png") no-repeat right top / contain;
+  mix-blend-mode:multiply;
 }
 .mast .market-nav{margin-right:clamp(0px,calc(700px - 45vw),110px)}
 .mast,.section-title,.controls,.table-foot{display:flex;align-items:center;justify-content:space-between;gap:14px}
@@ -98,12 +92,7 @@ dialog::backdrop{background:#693b2466}
   body::after{width:118px}
   .mast .brand{margin-left:0;background:var(--sand);border-radius:11px;padding-right:6px}
   .mast .market-nav{margin-right:0;background:var(--sand);border-radius:8px;padding:4px 6px}
-  .sakura-cascade{height:170px;background:
-    var(--blossom) right -7px top -9px / 57px no-repeat,
-    var(--blossom) right 25px top 28px / 40px no-repeat,
-    var(--blossom) right 3px top 63px / 45px no-repeat,
-    var(--blossom) right 21px top 101px / 30px no-repeat,
-    var(--blossom) right 7px top 128px / 23px no-repeat}
+  .sakura-cascade{width:150px}
   .hero{padding-top:70px}
   .hero>div:first-child{padding-left:0}
 }

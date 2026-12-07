@@ -4,7 +4,7 @@ const assets = {};
 for (const file of ["index.html", "style.css", "app.js", "trade.js", "api/pets.json"]) {
   assets["/" + file] = await readFile(new URL("./dist/" + file, import.meta.url), "utf8");
 }
-for (const file of ["garden-corner.png", "garden-pattern.png", "sakura.png", "strawberry.png"]) {
+for (const file of ["garden-corner.png", "garden-pattern.png", "sakura.png", "strawberry.png", "sakura-branch.png"]) {
   assets["/" + file] = (await readFile(new URL("./dist/" + file, import.meta.url))).toString("base64");
 }
 const worker = await readFile(new URL("./worker.js", import.meta.url), "utf8");
