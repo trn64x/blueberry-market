@@ -21,9 +21,10 @@
 body{margin:0;background:repeating-linear-gradient(90deg,var(--cream) 0 32px,#edebc8 32px 54px);color:var(--text);font:1rem "DM Sans",system-ui,sans-serif}
 body{position:relative;isolation:isolate;min-height:100vh}
 body::before,body::after{content:"";position:absolute;z-index:-1;pointer-events:none}
-body::before{inset:0;background:url("garden-pattern.png") repeat 12px 25px / 236px 203px;opacity:.43}
-body::after{z-index:0;top:51px;left:0;width:clamp(118px,15vw,205px);aspect-ratio:1;background:url("garden-corner.png") no-repeat left top / contain}
+body::before{inset:0;background:url("garden-pattern.png?v=larger-sakura") repeat 12px 25px / 236px 203px;opacity:.74}
+body::after{z-index:0;top:0;left:0;width:clamp(118px,15vw,205px);aspect-ratio:1;background:url("garden-corner.png") no-repeat left top / contain}
 .mast,main{position:relative;z-index:1}
+.mast .brand{margin-left:clamp(0px,calc(700px - 45vw),110px)}
 .wrap{width:min(1120px,calc(100% - 48px));margin:auto}
 header{border-bottom:1px solid var(--mocha);background:var(--sand)}
 .mast,.section-title,.controls,.table-foot{display:flex;align-items:center;justify-content:space-between;gap:14px}
@@ -82,8 +83,9 @@ dialog::backdrop{background:#693b2466}
 #history-variant{color:var(--muted)}#history-content th,#history-content td{padding:9px}
 @media(max-width:540px){.trade-sides{grid-template-columns:1fr}.trade-input .search{flex-basis:100%}.market-nav{gap:9px}}
 @media(max-width:680px){
-  body::after{top:44px;width:118px}
-  .hero{padding-top:96px}
+  body::after{width:118px}
+  .mast .brand{margin-left:0;background:var(--sand);border-radius:11px;padding-right:6px}
+  .hero{padding-top:70px}
   .hero>div:first-child{padding-left:0}
 }
 @media(max-width:680px){.wrap{width:calc(100% - 28px)}.mast{height:58px}.hero{grid-template-columns:1fr;padding:32px 0 12px;gap:0}.hero p{margin-bottom:14px}.showcase{max-width:350px;width:100%;margin:auto}.controls{gap:7px}.search{flex-basis:100%}th,td{padding:9px 7px}th:nth-child(2),td:nth-child(2){display:none}.pet{gap:6px;font-size:.9rem}.pet img{width:28px;height:28px}.rating{gap:2px}.rating strong{flex-basis:100%}.table-foot{padding:9px 7px}}
