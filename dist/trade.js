@@ -32,8 +32,8 @@ window.tradeCalculator = (() => {
     return b - a;
   }
 
-  function demandLabel(demand) {
-    return demand ? "★".repeat(demand) : "Unrated";
+  function demandLabel(demand, scope) {
+    return demand ? "★".repeat(demand) + (scope === "form" ? " · form" : "") : "Unrated";
   }
 
   function icon(pet) {
@@ -79,11 +79,11 @@ window.tradeCalculator = (() => {
       const name = document.createElement("span");
       name.textContent = entry.name;
       const cost = document.createElement("strong");
-      const { value, demand } = getVariant(entry, form, potion);
+      const { value, demand, demandScope } = getVariant(entry, form, potion);
       const rating = document.createElement("small");
       rating.className = "offer-demand";
-      rating.textContent = demandLabel(demand);
-      rating.setAttribute("aria-label", demand ? "AMVGG demand " + demand + " out of 3" : "AMVGG demand unrated");
+      rating.textContent = demandLabel(demand, demandScope);
+      rating.setAttribute("aria-label", demand ? (demandScope === "form" ? "AMVGG form demand " : "AMVGG demand ") + demand + " out of 3" : "AMVGG demand unrated");
       cost.textContent = value == null ? "Unpriced" : number.format(value);
       description.append(name, rating);
       option.append(icon(entry), description, cost);
@@ -119,8 +119,8 @@ window.tradeCalculator = (() => {
       cost.textContent = value == null ? "Unpriced" : number.format(value);
       const rating = document.createElement("small");
       rating.className = "offer-demand";
-      rating.textContent = demandLabel(variant?.demand);
-      rating.setAttribute("aria-label", variant?.demand ? "AMVGG demand " + variant.demand + " out of 3" : "AMVGG demand unrated");
+      rating.textContent = demandLabel(variant?.demand, variant?.demandScope);
+      rating.setAttribute("aria-label", variant?.demand ? (variant.demandScope === "form" ? "AMVGG form demand " : "AMVGG demand ") + variant.demand + " out of 3" : "AMVGG demand unrated");
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "remove-slot";

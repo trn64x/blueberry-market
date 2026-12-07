@@ -58,13 +58,13 @@ function rowFor(pet) {
   }
   identity.append(image(pet), nameLabel);
   name.append(identity);
-  const { value, demand: rating } = selectedVariant(pet);
+  const { value, demand: rating, demandScope } = selectedVariant(pet);
   const ratingCell = create("td", "");
   const badge = create("span", "rating " + (rating ? labels[rating].toLowerCase() : "missing"));
   if (rating) {
     const stars = create("strong", "", "★".repeat(rating));
     stars.setAttribute("aria-label", rating + " out of 3 stars");
-    badge.append(stars, create("span", "", labels[rating]));
+    badge.append(stars, create("span", "", labels[rating] + (demandScope === "form" ? " · form" : "")));
   } else {
     badge.textContent = labels[0];
   }
@@ -101,7 +101,7 @@ async function showHistory(pet) {
       const row = body.insertRow();
       row.append(create("td", "", new Date(event.at).toLocaleString()),
         create("td", "", event.value == null ? "—" : format.format(event.value)),
-        create("td", "", event.demand ? "★".repeat(event.demand) : "Unrated"));
+        create("td", "", event.demand ? "★".repeat(event.demand) + (event.demandScope === "form" ? " · form" : "") : "Unrated"));
     }
     content.replaceChildren(table);
   } catch {
@@ -158,7 +158,7 @@ async function loadCatalog() {
   const response = await fetch("./api/pets.json");
   if (!response.ok) throw new Error("Could not load catalog");
   const catalog = await response.json();
-  const revision = catalog.checkedAt ?? catalog.sources.values.updatedAt;
+  const revision = String(catalog.version) + "/" + (catalog.checkedAt ?? catalog.sources.values.updatedAt);
   if (revision === catalogRevision) return;
   const firstLoad = catalogRevision === undefined;
   catalogRevision = revision;

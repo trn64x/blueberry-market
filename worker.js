@@ -15,7 +15,8 @@ const ratingFields = [
   ["npMegaDemand", "mrDemand", "mfDemand", "megaDemand"]
 ];
 const ratings = { Low: 1, Medium: 2, High: 3 };
-const refreshInterval = 30 * 60 * 1000;
+const refreshInterval = 15 * 60 * 1000;
+const catalogVersion = 2;
 
 function petKey(name) {
   return name.normalize("NFD").toLowerCase().replace(/^the /, "").replace(/[^a-z0-9]/g, "");
@@ -65,7 +66,7 @@ function refresh(bucket) {
 async function updateCatalog(bucket) {
   const { object, state } = await readState(bucket);
   const previous = state.catalog;
-  if (previous.items?.length && Date.now() - Date.parse(previous.checkedAt) < refreshInterval) return previous.summary;
+  if (previous.version === catalogVersion && Date.now() - Date.parse(previous.checkedAt) < refreshInterval) return previous.summary;
   const [valuesResult, demandResult] = await Promise.allSettled([
     fetchSource(valueUrl).then(response => response.json()),
     fetchSource(demandUrl).then(response => response.text()).then(readDemand)
@@ -80,36 +81,44 @@ async function updateCatalog(bucket) {
   const checkedAt = new Date().toISOString();
   const history = state.history;
   const pets = new Map(previous.pets.map(pet => [petKey(pet.name), pet]));
+  const liveRows = new Map(rows.map(row => [petKey(row[1]), row]));
   const summary = { checkedAt, pets: 0, items: 0, added: 0, changed: 0, demandRefreshed: Boolean(demand) };
-  for (const [slug, name, filename, , rarity, , values] of rows) {
-    const key = petKey(name);
+  for (const key of new Set([...liveRows.keys(), ...pets.keys()])) {
     const old = pets.get(key);
+    const live = liveRows.get(key);
     const matchingDemand = demand?.pets.get(key);
     const variants = {};
     for (const [i, form] of forms.entries()) {
       variants[form] = {};
       for (const [j, potion] of potions.entries()) {
         const oldVariant = old?.variants[form][potion];
-        const value = Number.isFinite(values[i * 4 + j]) && values[i * 4 + j] > 0 ? values[i * 4 + j] : null;
-        const stars = matchingDemand ? ratings[matchingDemand[ratingFields[i][j]]] ?? null : oldVariant?.demand ?? null;
-        variants[form][potion] = { value, demand: stars };
+        const sourceValue = live?.[6][i * 4 + j];
+        const value = Number.isFinite(sourceValue) && sourceValue > 0 ? sourceValue : oldVariant?.value ?? null;
+        const fields = ratingFields[i];
+        const exact = ratings[matchingDemand?.[fields[j]]];
+        const formRating = ratings[matchingDemand?.[fields[3]]];
+        const stars = matchingDemand ? exact ?? formRating ?? null : oldVariant?.demand ?? null;
+        const demandScope = matchingDemand ? (exact ? "variant" : formRating ? "form" : null) : oldVariant?.demandScope ?? null;
+        const variant = { value, demand: stars, demandScope };
+        variants[form][potion] = variant;
         if (oldVariant?.value === value && oldVariant?.demand === stars) continue;
         const variantKey = form + "/" + potion;
         const petHistory = history[key] ??= {};
         const events = petHistory[variantKey] ??= [];
         if (oldVariant && events.length === 0) events.push({ at: previous.checkedAt ?? previous.sources.values.updatedAt, ...oldVariant });
-        events.push({ at: checkedAt, value, demand: stars });
+        events.push({ at: checkedAt, ...variant });
         petHistory[variantKey] = events.slice(-24);
         summary.changed += Number(Boolean(old));
       }
     }
     if (!old) summary.added++;
-    pets.set(key, {
-      name, rarity: feed.rar[rarity],
-      image: "https://img.elvebredd.net/t/400/" + filename,
-      fallbackImage: old?.image ?? "https://data.amverse.co/v/128/images/pets/" + encodeURIComponent(name) + ".webp",
-      valueSource: "https://elvebredd.net/values/" + slug + "/", variants
-    });
+    const metadata = live ? {
+      name: live[1], rarity: feed.rar[live[4]],
+      image: "https://img.elvebredd.net/t/400/" + live[2],
+      fallbackImage: old?.fallbackImage ?? "https://data.amverse.co/v/128/images/pets/" + encodeURIComponent(live[1]) + ".webp",
+      valueSource: "https://elvebredd.net/values/" + live[0] + "/"
+    } : old;
+    pets.set(key, { ...metadata, variants });
   }
   summary.pets = pets.size;
   const oldItems = new Map((previous.items ?? []).map(item => [item.id, item]));
@@ -130,7 +139,7 @@ async function updateCatalog(bucket) {
   }
   summary.items = items.length;
   const catalog = {
-    checkedAt, summary,
+    version: catalogVersion, checkedAt, summary,
     sources: {
       values: { url: valueUrl, updatedAt: checkedAt },
       demand: { url: demandUrl, retrievedAt: demand ? checkedAt : previous.sources.demand.retrievedAt }
@@ -178,14 +187,14 @@ export default {
     if (url.pathname === "/mcp" && request.method === "POST") return handleMcp(request, env.BUCKET);
     if (url.pathname === "/api/pets.json") {
       const { state } = await readState(env.BUCKET);
-      if (!state.catalog.items?.length) {
+      if (state.catalog.version !== catalogVersion) {
         try {
           await refresh(env.BUCKET);
           const updated = await readState(env.BUCKET);
           return Response.json(updated.state.catalog, { headers: { "cache-control": "no-store" } });
         } catch (error) {
           console.error("Initial item import:", error.message);
-          return Response.json({ ...state.catalog, items: seed.items ?? [] }, { headers: { "cache-control": "no-store" } });
+          return Response.json(seed, { headers: { "cache-control": "no-store" } });
         }
       }
       if (!state.catalog.checkedAt || Date.now() - Date.parse(state.catalog.checkedAt) >= refreshInterval) {
