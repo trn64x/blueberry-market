@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=offer-grids">
-<script defer src="trade.js?v=offer-grids"></script>
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=trade-items">
+<script defer src="trade.js?v=trade-items"></script>
+<script defer src="app.js?v=trade-items"></script>
 </head>
 <body>
 <header>
@@ -23,17 +23,18 @@
     <div class="showcase" aria-label="Featured pets" id="featured"></div>
   </section>
   <section aria-labelledby="market-title" class="market">
-    <div class="section-title"><h2 id="market-title">Pet values</h2><p id="snapshot" role="status">Loading pet catalog…</p></div>
+    <div class="section-title"><h2 id="market-title">Market values</h2><p id="snapshot" role="status">Loading catalog…</p></div>
     <div class="controls">
-      <label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Search pets…" aria-label="Search pets"></label>
-      <div class="segments" role="group" aria-label="Pet form"><button type="button" aria-pressed="true" data-form="regular">Regular</button><button type="button" aria-pressed="false" data-form="neon">Neon</button><button type="button" aria-pressed="false" data-form="mega">Mega</button></div>
+      <label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Search pets…" aria-label="Search catalog"></label>
+      <select id="category" aria-label="Category"></select>
+      <div class="segments" id="market-forms" role="group" aria-label="Pet form"><button type="button" aria-pressed="true" data-form="regular">Regular</button><button type="button" aria-pressed="false" data-form="neon">Neon</button><button type="button" aria-pressed="false" data-form="mega">Mega</button></div>
       <select id="potion" aria-label="Potion"><option value="nopotion">No potion</option><option value="ride">Ride</option><option value="fly">Fly</option><option value="fly_ride">Fly Ride</option></select>
       <select id="rarity" aria-label="Rarity"><option value="">All rarities</option></select>
       <select id="demand" aria-label="Demand"><option value="">All demand</option><option value="3">High demand</option><option value="2">Medium demand</option><option value="1">Low demand</option><option value="0">Unrated</option></select>
     </div>
     <div class="table-wrap">
-      <table><thead><tr><th scope="col" data-sort="name"><button type="button">Pet <span></span></button></th><th scope="col">Rarity</th><th scope="col" data-sort="value"><button type="button">Elvebredd value <span></span></button></th><th scope="col" data-sort="rating"><button type="button">AMVGG demand <span></span></button></th></tr></thead><tbody id="pets"></tbody></table>
-      <div class="empty" id="empty" hidden><strong>No matching pets</strong><p>Try a different search or clear the filters.</p><button id="reset" type="button">Clear filters</button></div>
+      <table><thead><tr><th scope="col" data-sort="name"><button type="button">Name <span></span></button></th><th scope="col">Rarity</th><th scope="col" data-sort="value"><button type="button">Elvebredd value <span></span></button></th><th scope="col" data-sort="rating"><button type="button">AMVGG demand <span></span></button></th></tr></thead><tbody id="pets"></tbody></table>
+      <div class="empty" id="empty" hidden><strong>No matches</strong><p>Try a different search or clear the filters.</p><button id="reset" type="button">Clear filters</button></div>
       <div class="table-foot"><span id="results" role="status"></span><div><button type="button" id="prev" disabled>Previous</button><button type="button" id="next" disabled>Next</button></div></div>
     </div>
   </section>
@@ -44,7 +45,7 @@
         <div class="trade-tally"><span>Your offer</span><output id="you-total">0</output></div>
         <div class="trade-scale">
           <div class="scale-labels" id="trade-indicator"><span data-result="win">Win</span><span data-result="fair">Fair</span><span data-result="lose">Lose</span></div>
-          <p id="trade-result" role="status">Add pets to both offers to compare.</p>
+          <p id="trade-result" role="status">Add something to both offers to compare.</p>
         </div>
         <div class="trade-tally"><span>Their offer</span><output id="them-total">0</output></div>
       </div>
@@ -55,9 +56,10 @@
     </div>
   </section>
   <dialog id="trade-picker" aria-labelledby="trade-picker-title">
-    <div class="section-title"><h2 id="trade-picker-title">Add a pet</h2><form method="dialog"><button class="market-button">Close</button></form></div>
+    <div class="section-title"><h2 id="trade-picker-title">Add to offer</h2><form method="dialog"><button class="market-button">Close</button></form></div>
     <div class="controls trade-picker-controls">
-      <label class="search"><input id="trade-pet" type="search" placeholder="Search pets…" aria-label="Pet name"></label>
+      <label class="search"><input id="trade-pet" type="search" placeholder="Search pets…" aria-label="Search catalog"></label>
+      <select id="trade-category" aria-label="Category"></select>
       <select id="trade-form-type" aria-label="Pet form"><option value="regular">Regular</option><option value="neon">Neon</option><option value="mega">Mega</option></select>
       <select id="trade-potion" aria-label="Potion"><option value="nopotion">No potion</option><option value="ride">Ride</option><option value="fly">Fly</option><option value="fly_ride">Fly Ride</option></select>
     </div>

@@ -2,6 +2,7 @@
 
 const byId = id => document.getElementById(id);
 const query = byId("query");
+const category = byId("category");
 const potion = byId("potion");
 const rarity = byId("rarity");
 const demand = byId("demand");
@@ -11,12 +12,23 @@ const labels = ["Unrated", "Low", "Medium", "High"];
 const pageSize = 12;
 const format = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
 let pets = [];
+let items = [];
 let form = "regular";
 let page = 0;
 let sort = "value";
-let ascending = false;
+let ascending = true;
 let catalogRevision;
 let historyRequest;
+const categories = window.tradeCalculator.categories;
+category.replaceChildren(...Object.entries(categories).map(([id, label]) => new Option(label, id)));
+
+function activeEntries() {
+  return category.value === "pets" ? pets : items.filter(item => item.category === category.value);
+}
+
+function selectedVariant(entry) {
+  return entry.variants ? entry.variants[form][potion.value] : entry;
+}
 
 function create(tag, className, content) {
   const element = document.createElement(tag);
@@ -30,7 +42,7 @@ function image(pet) {
   icon.src = pet.image;
   icon.alt = "";
   icon.loading = "lazy";
-  icon.addEventListener("error", () => { icon.src = pet.fallbackImage; }, { once: true });
+  if (pet.fallbackImage) icon.addEventListener("error", () => { icon.src = pet.fallbackImage; }, { once: true });
   return icon;
 }
 
@@ -38,13 +50,15 @@ function rowFor(pet) {
   const row = create("tr", "");
   const name = create("td", "");
   const identity = create("div", "pet");
-  const history = create("button", "history-link", pet.name);
-  history.type = "button";
-  history.title = "View value history";
-  history.addEventListener("click", () => showHistory(pet));
-  identity.append(image(pet), history);
+  const nameLabel = pet.variants ? create("button", "history-link", pet.name) : create("span", "", pet.name);
+  if (pet.variants) {
+    nameLabel.type = "button";
+    nameLabel.title = "View value history";
+    nameLabel.addEventListener("click", () => showHistory(pet));
+  }
+  identity.append(image(pet), nameLabel);
   name.append(identity);
-  const { value, demand: rating } = pet.variants[form][potion.value];
+  const { value, demand: rating } = selectedVariant(pet);
   const ratingCell = create("td", "");
   const badge = create("span", "rating " + (rating ? labels[rating].toLowerCase() : "missing"));
   if (rating) {
@@ -99,21 +113,21 @@ function compare(first, second) {
   const direction = ascending ? 1 : -1;
   if (sort === "name") return direction * first.name.localeCompare(second.name);
   const field = sort === "value" ? "value" : "demand";
-  const a = first.variants[form][potion.value][field];
-  const b = second.variants[form][potion.value][field];
+  const a = selectedVariant(first)[field];
+  const b = selectedVariant(second)[field];
   if (a === null || b === null) return Number(a === null) - Number(b === null) || first.name.localeCompare(second.name);
   return direction * (a - b) || first.name.localeCompare(second.name);
 }
 
 function render() {
   const search = query.value.trim().toLowerCase();
-  const list = pets.filter(pet => pet.name.toLowerCase().includes(search)
+  const list = activeEntries().filter(pet => pet.name.toLowerCase().includes(search)
     && (!rarity.value || rarity.value === pet.rarity)
-    && (!demand.value || Number(demand.value) === (pet.variants[form][potion.value].demand ?? 0))).sort(compare);
+    && (!demand.value || Number(demand.value) === (selectedVariant(pet).demand ?? 0))).sort(compare);
   const start = page * pageSize;
   byId("pets").replaceChildren(...list.slice(start, start + pageSize).map(rowFor));
   byId("empty").hidden = list.length > 0;
-  byId("results").textContent = list.length ? `${start + 1}–${Math.min(start + pageSize, list.length)} of ${list.length} pets` : "0 pets";
+  byId("results").textContent = list.length ? `${start + 1}–${Math.min(start + pageSize, list.length)} of ${list.length}` : "0 results";
   byId("prev").disabled = page === 0;
   byId("next").disabled = start + pageSize >= list.length;
   for (const header of sortHeaders) {
@@ -128,6 +142,18 @@ function resetPage() {
   render();
 }
 
+function updateCategory() {
+  const isPet = category.value === "pets";
+  byId("market-forms").hidden = !isPet;
+  potion.hidden = !isPet;
+  query.placeholder = isPet ? "Search pets…" : "Search " + categories[category.value].toLowerCase() + "…";
+  const chosenRarity = rarity.value;
+  const names = [...new Set(activeEntries().map(entry => entry.rarity).filter(Boolean))].sort();
+  rarity.replaceChildren(new Option("All rarities", ""), ...names.map(name => new Option(name.replace(/\b\w/g, char => char.toUpperCase()), name)));
+  rarity.value = names.includes(chosenRarity) ? chosenRarity : "";
+  resetPage();
+}
+
 async function loadCatalog() {
   const response = await fetch("./api/pets.json");
   if (!response.ok) throw new Error("Could not load catalog");
@@ -137,17 +163,15 @@ async function loadCatalog() {
   const firstLoad = catalogRevision === undefined;
   catalogRevision = revision;
   pets = catalog.pets;
+  items = catalog.items ?? [];
   const valueDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" })
     .format(new Date(catalog.sources.values.updatedAt));
+  const count = pets.length + " pets" + (items.length ? " · " + items.length + " items" : "");
   byId("snapshot").textContent = catalog.checkedAt
-    ? pets.length + " pets · checked " + new Date(catalog.checkedAt).toLocaleString()
-    : pets.length + " pets · saved snapshot " + valueDate;
-  window.tradeCalculator.setPets(pets);
+    ? count + " · checked " + new Date(catalog.checkedAt).toLocaleString()
+    : count + " · saved snapshot " + valueDate;
+  window.tradeCalculator.setCatalog([...pets, ...items]);
 
-  const chosenRarity = rarity.value;
-  const names = [...new Set(pets.map(pet => pet.rarity).filter(Boolean))].sort();
-  rarity.replaceChildren(new Option("All rarities", ""), ...names.map(name => new Option(name.replace(/\b\w/g, char => char.toUpperCase()), name)));
-  rarity.value = names.includes(chosenRarity) ? chosenRarity : "";
   for (const name of firstLoad ? ["Bat Dragon", "Frost Dragon", "Giraffe"] : []) {
     const pet = pets.find(candidate => candidate.name === name);
     if (!pet) continue;
@@ -155,15 +179,16 @@ async function loadCatalog() {
     card.type = "button";
     card.append(image(pet), create("span", "", pet.name));
     card.addEventListener("click", () => {
+      category.value = "pets";
       query.value = pet.name;
       rarity.value = "";
       demand.value = "";
-      resetPage();
+      updateCategory();
       query.focus();
     });
     byId("featured").append(card);
   }
-  resetPage();
+  updateCategory();
 }
 for (const button of formButtons) {
   button.addEventListener("click", () => {
@@ -174,12 +199,16 @@ for (const button of formButtons) {
 }
 for (const header of sortHeaders) {
   header.querySelector("button").addEventListener("click", () => {
-    ascending = sort === header.dataset.sort ? !ascending : header.dataset.sort === "name";
+    ascending = sort === header.dataset.sort ? !ascending : header.dataset.sort !== "rating";
     sort = header.dataset.sort;
     resetPage();
   });
 }
 query.addEventListener("input", resetPage);
+category.addEventListener("change", () => {
+  query.value = "";
+  updateCategory();
+});
 rarity.addEventListener("change", resetPage);
 potion.addEventListener("change", resetPage);
 demand.addEventListener("change", resetPage);

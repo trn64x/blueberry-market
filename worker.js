@@ -4,6 +4,11 @@ const bucketKey = "pet-market-live-v1.json";
 const seed = JSON.parse(assets["/api/pets.json"]);
 const forms = ["regular", "neon", "mega"];
 const potions = ["nopotion", "ride", "fly", "fly_ride"];
+const itemCategories = {
+  eggs: "eggs", petWear: "pet-wear", foods: "food", toys: "toys",
+  strollers: "strollers", stickers: "stickers", gifts: "gifts", vehicles: "vehicles"
+};
+const trackedCategories = new Set(Object.values(itemCategories));
 const ratingFields = [
   ["npRegularDemand", "rDemand", "fDemand", "regularDemand"],
   ["npNeonDemand", "nrDemand", "nfDemand", "neonDemand"],
@@ -18,16 +23,24 @@ function petKey(name) {
 
 function readDemand(html) {
   const pets = new Map();
+  const items = new Map();
+  const payload = [];
   for (const match of html.matchAll(/<script>self\.__next_f\.push\(([\s\S]*?)\)<\/script>/g)) {
     const [, chunk] = JSON.parse(match[1]);
-    if (typeof chunk !== "string") continue;
-    for (const record of chunk.matchAll(/\{"id":"[^"]+","name":"(?:[^"\\]|\\.)*"[^{}]*"regularDemand":[^{}]+\}/g)) {
-      const pet = JSON.parse(record[0]);
-      pets.set(petKey(pet.name), pet);
+    if (typeof chunk === "string") payload.push(chunk);
+  }
+  const stream = payload.join("");
+  for (const record of stream.matchAll(/\{"id":"[^"]+","name":"(?:[^"\\]|\\.)*"[^{}]*"regularDemand":[^{}]+\}/g)) {
+    const pet = JSON.parse(record[0]);
+    pets.set(petKey(pet.name), pet);
+  }
+  for (const group of stream.matchAll(/"(eggs|petWear|foods|toys|strollers|stickers|gifts|vehicles)":(\[(?:\{[^{}]*\},?)*\])/g)) {
+    for (const item of JSON.parse(group[2])) {
+      items.set(itemCategories[group[1]] + "/" + petKey(item.name), ratings[item.demand] ?? null);
     }
   }
   if (pets.size < 500) throw new Error("AMVGG returned an incomplete feed");
-  return pets;
+  return { pets, items };
 }
 
 async function fetchSource(url) {
@@ -52,7 +65,7 @@ function refresh(bucket) {
 async function updateCatalog(bucket) {
   const { object, state } = await readState(bucket);
   const previous = state.catalog;
-  if (Date.now() - Date.parse(previous.checkedAt) < refreshInterval) return previous.summary;
+  if (previous.items?.length && Date.now() - Date.parse(previous.checkedAt) < refreshInterval) return previous.summary;
   const [valuesResult, demandResult] = await Promise.allSettled([
     fetchSource(valueUrl).then(response => response.json()),
     fetchSource(demandUrl).then(response => response.text()).then(readDemand)
@@ -67,11 +80,11 @@ async function updateCatalog(bucket) {
   const checkedAt = new Date().toISOString();
   const history = state.history;
   const pets = new Map(previous.pets.map(pet => [petKey(pet.name), pet]));
-  const summary = { checkedAt, pets: 0, added: 0, changed: 0, demandRefreshed: Boolean(demand) };
+  const summary = { checkedAt, pets: 0, items: 0, added: 0, changed: 0, demandRefreshed: Boolean(demand) };
   for (const [slug, name, filename, , rarity, , values] of rows) {
     const key = petKey(name);
     const old = pets.get(key);
-    const matchingDemand = demand?.get(key);
+    const matchingDemand = demand?.pets.get(key);
     const variants = {};
     for (const [i, form] of forms.entries()) {
       variants[form] = {};
@@ -99,13 +112,31 @@ async function updateCatalog(bucket) {
     });
   }
   summary.pets = pets.size;
+  const oldItems = new Map((previous.items ?? []).map(item => [item.id, item]));
+  const items = feed.items.flatMap(([slug, name, filename, categoryIndex, rarity, , values]) => {
+    const category = feed.cats[categoryIndex]?.[0];
+    if (!trackedCategories.has(category)) return [];
+    const id = category + "/" + slug;
+    const old = oldItems.get(id);
+    return [{
+      id, name, category, rarity: feed.rar[rarity],
+      image: "https://img.elvebredd.net/t/400/" + filename,
+      value: Number.isFinite(values?.[0]) && values[0] > 0 ? values[0] : null,
+      demand: demand?.items.get(category + "/" + petKey(name)) ?? old?.demand ?? null
+    }];
+  });
+  if (items.length < 500 || new Set(items.map(item => item.category)).size !== trackedCategories.size) {
+    throw new Error("Value API returned an incomplete item catalog");
+  }
+  summary.items = items.length;
   const catalog = {
     checkedAt, summary,
     sources: {
       values: { url: valueUrl, updatedAt: checkedAt },
       demand: { url: demandUrl, retrievedAt: demand ? checkedAt : previous.sources.demand.retrievedAt }
     },
-    pets: [...pets.values()]
+    pets: [...pets.values()],
+    items
   };
   const onlyIf = new Headers(object ? { "if-match": object.httpEtag } : { "if-none-match": "*" });
   const written = await bucket.put(bucketKey, JSON.stringify({ catalog, history }), { onlyIf });
@@ -147,6 +178,16 @@ export default {
     if (url.pathname === "/mcp" && request.method === "POST") return handleMcp(request, env.BUCKET);
     if (url.pathname === "/api/pets.json") {
       const { state } = await readState(env.BUCKET);
+      if (!state.catalog.items?.length) {
+        try {
+          await refresh(env.BUCKET);
+          const updated = await readState(env.BUCKET);
+          return Response.json(updated.state.catalog, { headers: { "cache-control": "no-store" } });
+        } catch (error) {
+          console.error("Initial item import:", error.message);
+          return Response.json({ ...state.catalog, items: seed.items ?? [] }, { headers: { "cache-control": "no-store" } });
+        }
+      }
       if (!state.catalog.checkedAt || Date.now() - Date.parse(state.catalog.checkedAt) >= refreshInterval) {
         ctx.waitUntil(refresh(env.BUCKET).catch(error => console.error("Catalog refresh:", error.message)));
       }
