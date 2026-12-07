@@ -160,6 +160,11 @@ export default {
     }
     const path = url.pathname === "/" ? "/index.html" : url.pathname;
     if (!Object.hasOwn(assets, path)) return new Response("Not found", { status: 404 });
+    if (path.endsWith(".png")) {
+      return new Response(Uint8Array.from(atob(assets[path]), char => char.charCodeAt(0)), {
+        headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" }
+      });
+    }
     const type = path.endsWith(".css") ? "text/css" : path.endsWith(".js") ? "text/javascript" : "text/html";
     return new Response(assets[path], { headers: { "content-type": type + "; charset=utf-8", "cache-control": "no-cache" } });
   }
