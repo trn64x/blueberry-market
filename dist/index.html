@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pet Market • Adopt Me trade values</title>
+<meta name="description" content="Look up Elvebredd pet values and AMVGG demand side by side.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script defer src="catalog.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap mast"><a class="brand" href="./"><span class="logo" aria-hidden="true">✦</span> Pet Market</a><span class="game">ADOPT ME! TRADING</span></div></header>
+<main class="wrap">
+  <section class="hero">
+    <div><h1>Know what your<br>pets are <em>worth.</em></h1><p>Elvebredd trade values and AMVGG demand ratings, side by side.</p></div>
+    <div class="showcase" aria-label="Featured pets" id="featured"></div>
+  </section>
+  <section aria-labelledby="market-title" class="market">
+    <div class="section-title"><h2 id="market-title">Pet values</h2><p id="snapshot"></p></div>
+    <div class="controls">
+      <label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Search pets…" aria-label="Search pets"></label>
+      <div class="segments" role="group" aria-label="Pet form"><button type="button" aria-pressed="true" data-form="0">Regular</button><button type="button" aria-pressed="false" data-form="1">Neon</button><button type="button" aria-pressed="false" data-form="2">Mega</button></div>
+      <select id="rarity" aria-label="Rarity"><option value="">All rarities</option></select>
+      <select id="demand" aria-label="Demand"><option value="">All demand</option><option value="3">High demand</option><option value="2">Medium demand</option><option value="1">Low demand</option><option value="0">Unrated</option></select>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th scope="col" data-sort="name"><button type="button">Pet <span></span></button></th><th scope="col">Rarity</th><th scope="col" data-sort="value"><button type="button">Elvebredd value <span></span></button></th><th scope="col" data-sort="rating"><button type="button">AMVGG demand <span></span></button></th></tr></thead><tbody id="pets"></tbody></table>
+      <div class="empty" id="empty" hidden><strong>No matching pets</strong><p>Try a different search or clear the filters.</p><button id="reset" type="button">Clear filters</button></div>
+      <div class="table-foot"><span id="results" role="status"></span><div><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button></div></div>
+    </div>
+  </section>
+  <footer><p>Demand rates how easily a pet trades at its listed value. <strong>★★★</strong> High · <strong>★★☆</strong> Medium · <strong>★☆☆</strong> Low</p><p>Sources <a href="https://elvebredd.com/adopt-me-calculator">Elvebredd</a> · <a href="https://amvgg.com/faq">AMVGG</a> · <a href="https://amverse.co/values">AMVerse snapshot</a></p></footer>
+</main>
+</body>
+</html>
