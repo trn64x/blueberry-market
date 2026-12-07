@@ -8,14 +8,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=sakura-layers">
-<script defer src="trade.js"></script>
+<link rel="stylesheet" href="style.css?v=offer-grids">
+<script defer src="trade.js?v=offer-grids"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
 <header>
   <div class="sakura-cascade" aria-hidden="true"></div>
-  <div class="wrap mast"><a class="brand" href="./"><span class="logo" aria-hidden="true">✦</span> Majusia Marekt</a><nav class="market-nav" aria-label="Market navigation"><a href="#market-title">Pet values</a><a href="#trade-title">Trade calculator</a></nav></div>
+  <div class="wrap mast"><a class="brand" href="./"><span class="logo" aria-hidden="true">✦</span> Blu3b3rry_pie0's Market</a><nav class="market-nav" aria-label="Market navigation"><a href="#market-title">Pet values</a><a href="#trade-title">Trade calculator</a></nav></div>
 </header>
 <main class="wrap">
   <section class="hero">
@@ -39,20 +39,31 @@
   </section>
   <section class="trade-market" aria-labelledby="trade-title">
     <div class="section-title"><h2 id="trade-title">Trade calculator</h2><button type="button" class="market-button" id="clear-trade">Clear trade</button></div>
-    <form class="controls trade-input" id="trade-form">
-      <label class="search"><input id="trade-pet" list="trade-pets" required placeholder="Type a pet name…" aria-label="Pet name"></label>
-      <datalist id="trade-pets"></datalist>
+    <div class="trade-board">
+      <div class="trade-summary">
+        <div class="trade-tally"><span>Your offer</span><output id="you-total">0</output></div>
+        <div class="trade-scale">
+          <div class="scale-labels" id="trade-indicator"><span data-result="win">Win</span><span data-result="fair">Fair</span><span data-result="lose">Lose</span></div>
+          <p id="trade-result" role="status">Add pets to both offers to compare.</p>
+        </div>
+        <div class="trade-tally"><span>Their offer</span><output id="them-total">0</output></div>
+      </div>
+      <div class="trade-sides">
+        <section class="trade-side"><h3>Your offer</h3><ul class="trade-grid" id="you-items"></ul></section>
+        <section class="trade-side"><h3>Their offer</h3><ul class="trade-grid" id="them-items"></ul></section>
+      </div>
+    </div>
+  </section>
+  <dialog id="trade-picker" aria-labelledby="trade-picker-title">
+    <div class="section-title"><h2 id="trade-picker-title">Add a pet</h2><form method="dialog"><button class="market-button">Close</button></form></div>
+    <div class="controls trade-picker-controls">
+      <label class="search"><input id="trade-pet" type="search" placeholder="Search pets…" aria-label="Pet name"></label>
       <select id="trade-form-type" aria-label="Pet form"><option value="regular">Regular</option><option value="neon">Neon</option><option value="mega">Mega</option></select>
       <select id="trade-potion" aria-label="Potion"><option value="nopotion">No potion</option><option value="ride">Ride</option><option value="fly">Fly</option><option value="fly_ride">Fly Ride</option></select>
-      <select id="trade-side" aria-label="Trade side"><option value="you">You give</option><option value="them">You receive</option></select>
-      <button type="submit" class="market-button primary">Add pet</button>
-    </form>
-    <div class="trade-sides">
-      <section class="trade-side"><h3>You give <output id="you-total">0</output></h3><ul id="you-items"></ul></section>
-      <section class="trade-side"><h3>You receive <output id="them-total">0</output></h3><ul id="them-items"></ul></section>
     </div>
-    <p id="trade-result" role="status">Add pets to both sides to compare Elvebredd values.</p>
-  </section>
+    <p id="trade-picker-status" role="status"></p>
+    <div class="trade-options" id="trade-options"></div>
+  </dialog>
   <dialog id="history-dialog" aria-labelledby="history-title">
     <div class="section-title"><h2 id="history-title">Value history</h2><form method="dialog"><button class="market-button">Close</button></form></div>
     <p id="history-variant"></p><div id="history-content" aria-live="polite"></div>
